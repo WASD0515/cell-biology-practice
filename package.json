@@ -1,0 +1,44 @@
+{
+  "name": "cell-biology-practice",
+  "version": "1.0.0",
+  "private": true,
+  "description": "细胞练习室 · 细胞生物学第五版章节练习",
+  "author": "WASD0515",
+  "main": "native/desktop/main.cjs",
+  "scripts": {
+    "stage:web": "node tools/stage-web.cjs",
+    "start": "npm run stage:web && electron .",
+    "build:windows": "npm run stage:web && electron-builder --win --x64 --publish never",
+    "build:macos": "npm run stage:web && electron-builder --mac --universal --publish never",
+    "build:linux": "npm run stage:web && electron-builder --linux --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.wasd0515.cellbiologypractice",
+    "productName": "细胞练习室",
+    "executableName": "Cell-Biology-Practice",
+    "directories": { "output": "release" },
+    "files": ["build-web/**/*", "web-assets.json", "native/desktop/main.cjs", "package.json"],
+    "icon": "icon-512.png",
+    "forceCodeSigning": false,
+    "artifactName": "Cell-Biology-Practice-${os}-${version}-${arch}.${ext}",
+    "win": { "target": ["nsis"], "signAndEditExecutable": false },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "installerLanguages": ["zh_CN", "en_US"]
+    },
+    "mac": {
+      "target": ["dmg", "zip"],
+      "identity": "-",
+      "notarize": false,
+      "category": "public.app-category.education"
+    },
+    "linux": { "target": ["AppImage"], "category": "Education", "maintainer": "WASD0515" }
+  }
+}

@@ -1,0 +1,57 @@
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'com.android.application' version '8.7.3'
+}
+
+def projectRoot = rootProject.projectDir.parentFile.parentFile
+def versionInfo = new JsonSlurper().parse(new File(projectRoot, 'package.json'))
+def webAssets = new JsonSlurper().parse(new File(projectRoot, 'web-assets.json'))
+def assetsOutput = layout.buildDirectory.dir('generated/web-assets')
+def resOutput = layout.buildDirectory.dir('generated/icon-res')
+
+android {
+    namespace 'io.github.wasd0515.cellbiologypractice'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'io.github.wasd0515.cellbiologypractice'
+        minSdk 26
+        targetSdk 34
+        def parts = versionInfo.version.tokenize('.').collect { it.toInteger() }
+        versionCode parts[0] * 1000000 + parts[1] * 1000 + parts[2]
+        versionName versionInfo.version
+    }
+
+    signingConfigs {
+        def signingFile = System.getenv('CELL_ANDROID_KEYSTORE')
+        if (signingFile) {
+            release {
+                storeFile file(signingFile)
+                storeType 'pkcs12'
+                storePassword System.getenv('CELL_ANDROID_STORE_PASSWORD')
+                keyAlias System.getenv('CELL_ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('CELL_ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            if (signingConfigs.findByName('release')) signingConfig signingConfigs.release
+        }
+    }
+
+    sourceSets.main.assets.srcDir(assetsOutput)
+    sourceSets.main.res.srcDir(resOutput)
+}
+
+tasks.register('copyWebAssets', Sync) {
+    from(projectRoot) { include(webAssets) }
+    into(assetsOutput)
+}
+tasks.register('copyAppIcon', Copy) {
+    from(new File(projectRoot, 'icon-512.png')) { rename { 'cell_icon.png' } }
+    into(resOutput.map { it.dir('drawable-nodpi') })
+}
+tasks.named('preBuild').configure { dependsOn 'copyWebAssets', 'copyAppIcon' }
